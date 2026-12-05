@@ -389,10 +389,6 @@ export default function PreregistroPublico() {
               </form>
             )}
 
-            <p className="mis-turnos-publico__share text-muted">
-              ¿Ya compró turnos?{' '}
-              <Link to={`/mis-turnos/${orgSlug}`}>Consulte sus boletas con DPI</Link>
-            </p>
           </section>
         )}
       </main>
