@@ -1397,6 +1397,59 @@ export async function deleteDevoto(organizacionId, cargadorId) {
   return { ok: true, nombre: actual.nombre_completo };
 }
 
+/**
+ * Elimina todos los devotos de la org que NO tengan turnos (venta/apartado).
+ * Conserva los que ya están ligados a brazos.
+ */
+export async function limpiarDevotosSinTurnos(organizacionId) {
+  if (!organizacionId) return { error: 'Organización no válida.' };
+
+  const { data: todos, error: listErr } = await supabase
+    .from('cargadores_organizacion')
+    .select('id')
+    .eq('organizacion_id', organizacionId);
+  if (listErr) return err(listErr);
+
+  const ids = (todos || []).map((r) => r.id).filter(Boolean);
+  if (!ids.length) {
+    return { ok: true, eliminados: 0, retenidos: 0 };
+  }
+
+  const usados = new Set();
+  const CHUNK = 200;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const slice = ids.slice(i, i + CHUNK);
+    const { data: brazos, error: bErr } = await supabase
+      .from('brazos')
+      .select('cargador_id')
+      .eq('organizacion_id', organizacionId)
+      .in('cargador_id', slice);
+    if (bErr) return err(bErr);
+    (brazos || []).forEach((b) => {
+      if (b.cargador_id) usados.add(b.cargador_id);
+    });
+  }
+
+  const aBorrar = ids.filter((id) => !usados.has(id));
+  let eliminados = 0;
+  for (let i = 0; i < aBorrar.length; i += CHUNK) {
+    const slice = aBorrar.slice(i, i + CHUNK);
+    const { error: delErr, count } = await supabase
+      .from('cargadores_organizacion')
+      .delete({ count: 'exact' })
+      .eq('organizacion_id', organizacionId)
+      .in('id', slice);
+    if (delErr) return err(delErr);
+    eliminados += count ?? slice.length;
+  }
+
+  return {
+    ok: true,
+    eliminados,
+    retenidos: usados.size,
+  };
+}
+
 export async function buscarCargadorPorCui(organizacionId, cui) {
   const limpio = normalizarCui(cui);
   if (!limpio) return null;

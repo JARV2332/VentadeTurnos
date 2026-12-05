@@ -614,6 +614,25 @@ export function deleteDevotoMock(organizacionId, cargadorId) {
   return { ok: true, nombre };
 }
 
+export function limpiarDevotosSinTurnosMock(organizacionId) {
+  if (!organizacionId) return { error: 'Organización no válida.' };
+  const usados = new Set(
+    store.brazos
+      .filter((b) => b.organizacion_id === organizacionId && b.cargador_id)
+      .map((b) => b.cargador_id)
+  );
+  let eliminados = 0;
+  for (let i = store.cargadores.length - 1; i >= 0; i -= 1) {
+    const c = store.cargadores[i];
+    if (c.organizacion_id !== organizacionId) continue;
+    if (usados.has(c.id)) continue;
+    store.cargadores.splice(i, 1);
+    eliminados += 1;
+  }
+  if (eliminados) emit('devoto:limpiados', { organizacionId, eliminados });
+  return { ok: true, eliminados, retenidos: usados.size };
+}
+
 export function getEmailConfig(organizacionId) {
   const raw = store.emailConfig?.[organizacionId];
   if (!raw) return null;

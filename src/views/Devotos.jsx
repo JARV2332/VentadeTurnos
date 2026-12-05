@@ -10,6 +10,7 @@ import {
   createDevoto,
   updateDevoto,
   deleteDevoto,
+  limpiarDevotosSinTurnos,
 } from '../services/dataService';
 import { TERMINO_DEVOTO } from '../constants/terminologia';
 import { etiquetaSexo } from '../utils/sexoUtils';
@@ -112,6 +113,7 @@ export default function Devotos() {
   const [errorMsg, setErrorMsg] = useState('');
   const [eliminandoId, setEliminandoId] = useState(null);
   const [refrescando, setRefrescando] = useState(false);
+  const [limpiando, setLimpiando] = useState(false);
 
   const refresh = useCallback(async () => {
     const lista = await getCargadoresByOrg(organizacionId);
@@ -240,6 +242,41 @@ export default function Devotos() {
     }
   };
 
+  const handleLimpiarTodos = async () => {
+    const total = devotos?.length || 0;
+    if (!total) return;
+    const ok1 = window.confirm(
+      `¿Eliminar el preregistro de ${total} persona(s)?\n\nSe borrarán quienes aún no tengan turnos vendidos o apartados. Quienes ya compraron se conservan.`
+    );
+    if (!ok1) return;
+    const frase = window.prompt(
+      'Para confirmar, escriba ELIMINAR (en mayúsculas):'
+    );
+    if (frase !== 'ELIMINAR') {
+      setErrorMsg('Limpieza cancelada. Debe escribir ELIMINAR para confirmar.');
+      return;
+    }
+    setErrorMsg('');
+    setLimpiando(true);
+    try {
+      const res = await limpiarDevotosSinTurnos(organizacionId);
+      if (res.error) {
+        setErrorMsg(res.error);
+        return;
+      }
+      setOkMsg(
+        `Se eliminaron ${res.eliminados || 0} registro(s).` +
+          (res.retenidos
+            ? ` Se conservaron ${res.retenidos} con turnos asociados.`
+            : '')
+      );
+      await refresh();
+      setTimeout(() => setOkMsg(''), 7000);
+    } finally {
+      setLimpiando(false);
+    }
+  };
+
   if (devotos === null) {
     return (
       <Layout title="Devotos" subtitle={`Registro de ${TERMINO_DEVOTO.toLowerCase()}s`}>
@@ -299,7 +336,7 @@ export default function Devotos() {
               type="button"
               className="btn btn--ghost"
               onClick={handleRefrescar}
-              disabled={refrescando}
+              disabled={refrescando || limpiando}
             >
               {refrescando ? 'Actualizando…' : 'Actualizar'}
             </button>
@@ -312,11 +349,25 @@ export default function Devotos() {
                   organizacion?.nombre_oficial || organizacion?.subdominio_slug
                 )
               }
-              disabled={!devotosFiltrados.length}
+              disabled={!devotosFiltrados.length || limpiando}
             >
               Exportar CSV
             </button>
-            <button type="button" className="btn btn--primary" onClick={abrirCrear}>
+            <button
+              type="button"
+              className="btn btn--ghost btn--danger-text"
+              onClick={handleLimpiarTodos}
+              disabled={!devotos.length || limpiando}
+              title="Borra preregistros sin turnos; conserva quienes ya compraron"
+            >
+              {limpiando ? 'Limpiando…' : 'Limpiar todos'}
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={abrirCrear}
+              disabled={limpiando}
+            >
               Nuevo devoto(a)
             </button>
           </div>

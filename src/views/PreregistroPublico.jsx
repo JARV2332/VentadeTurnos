@@ -213,7 +213,8 @@ export default function PreregistroPublico() {
 
   const nombreOrg = orgInfo?.nombre_oficial || 'Su organización';
   const color = config?.color_primario || '#1d4ed8';
-  const formDeshabilitado = cargando || config?.activo === false || Boolean(exito);
+  const formCerrado = cargando || config?.activo === false;
+  const formDeshabilitado = formCerrado || enviando;
 
   return (
     <div className="boleta-publica preregistro-publico">
@@ -236,7 +237,13 @@ export default function PreregistroPublico() {
 
         {!cargando && orgInfo && (
           <section className="mis-turnos-publico__formulario preregistro-publico__card">
-            {config?.mensaje && !exito && (
+            {config?.activo === false && (
+              <div className="alert alert--info">
+                El preregistro está cerrado por ahora. Consulte con su organización.
+              </div>
+            )}
+
+            {config?.mensaje && !exito && config?.activo !== false && (
               <p className="mis-turnos-publico__intro">{config.mensaje}</p>
             )}
 
@@ -268,6 +275,7 @@ export default function PreregistroPublico() {
                     setError('');
                     setYaRegistrado(false);
                     setComprobante(null);
+                    setForm(EMPTY);
                   }}
                 >
                   Registrar otra persona
@@ -287,6 +295,7 @@ export default function PreregistroPublico() {
                     required
                     disabled={formDeshabilitado}
                     placeholder="Como aparece en el DPI"
+                    autoFocus
                   />
                 </label>
 
@@ -305,7 +314,7 @@ export default function PreregistroPublico() {
                   />
                 </label>
 
-                <fieldset className="preregistro-publico__sexo">
+                <fieldset className="preregistro-publico__sexo" disabled={formDeshabilitado}>
                   <legend>Sexo</legend>
                   <div className="preregistro-publico__sexo-opciones">
                     {SEXO_OPCIONES.map((op) => (
@@ -330,6 +339,8 @@ export default function PreregistroPublico() {
                   value={form.whatsapp}
                   onChange={(v) => setField('whatsapp', v)}
                   required
+                  disabled={formDeshabilitado}
+                  hint="8 dígitos, sin el 502"
                 />
 
                 <label>
@@ -349,6 +360,7 @@ export default function PreregistroPublico() {
                   label="Teléfono de emergencia (opcional)"
                   value={form.telefono_emergencia}
                   onChange={(v) => setField('telefono_emergencia', v)}
+                  disabled={formDeshabilitado}
                 />
 
                 <label className="preregistro-publico__hp" aria-hidden="true">
@@ -359,16 +371,21 @@ export default function PreregistroPublico() {
                     autoComplete="off"
                     value={form.website}
                     onChange={(e) => setField('website', e.target.value)}
+                    disabled={formDeshabilitado}
                   />
                 </label>
 
                 <button
                   type="submit"
                   className="btn btn--primary btn--block"
-                  disabled={enviando || formDeshabilitado}
+                  disabled={enviando || formCerrado}
                 >
                   {enviando ? 'Enviando…' : 'Enviar preregistro'}
                 </button>
+
+                <p className="text-muted" style={{ marginTop: '0.75rem', fontSize: '0.9rem' }}>
+                  Un DPI solo se registra una vez. Si ya se preregistró, en taquilla indiquen su DPI.
+                </p>
               </form>
             )}
 

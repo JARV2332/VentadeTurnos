@@ -143,6 +143,11 @@ export const deleteDevoto = (organizacionId, cargadorId) =>
     ? sb.deleteDevoto(organizacionId, cargadorId)
     : Promise.resolve(mock.deleteDevotoMock(organizacionId, cargadorId));
 
+export const limpiarDevotosSinTurnos = (organizacionId) =>
+  isSupabaseBackend()
+    ? sb.limpiarDevotosSinTurnos(organizacionId)
+    : Promise.resolve(mock.limpiarDevotosSinTurnosMock(organizacionId));
+
 export const buscarCargadorPorWhatsapp = (organizacionId, whatsapp) =>
   isSupabaseBackend()
     ? sb.buscarCargadorPorWhatsapp(organizacionId, whatsapp)

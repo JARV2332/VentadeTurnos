@@ -11,6 +11,7 @@ export default function PhoneInput502({
   required = false,
   placeholder = '12345678',
   hint,
+  disabled = false,
 }) {
   const local = localDigitsFromGtPhone(value);
 
@@ -35,6 +36,7 @@ export default function PhoneInput502({
           value={local}
           onChange={handleChange}
           required={required}
+          disabled={disabled}
           maxLength={GT_LOCAL_DIGITS}
           aria-label={`${label} sin prefijo`}
         />
