@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getReciboConfig, saveReciboConfig } from '../services/dataService';
 import { mergeReciboConfig } from '../constants/reciboDefaults';
+import { leerImagenComoDataUrl } from '../utils/pagoUtils';
 
 export default function PreregistroEnlaceAdmin({
   organizacion,
@@ -17,6 +18,8 @@ export default function PreregistroEnlaceAdmin({
   const [activo, setActivo] = useState(true);
   const [titulo, setTitulo] = useState('');
   const [mensaje, setMensaje] = useState('');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [colorPrimario, setColorPrimario] = useState('#1d4ed8');
   const [diseñoBase, setDiseñoBase] = useState(null);
 
   const slug = organizacion?.subdominio_slug || '';
@@ -40,6 +43,8 @@ export default function PreregistroEnlaceAdmin({
         setActivo(merged.preregistro_activo !== false);
         setTitulo(merged.preregistro_titulo || '');
         setMensaje(merged.preregistro_mensaje || '');
+        setLogoUrl(merged.logo_url || '');
+        setColorPrimario(merged.color_primario || '#1d4ed8');
         const diseño =
           raw?.diseño && typeof raw.diseño === 'object' && !Array.isArray(raw.diseño)
             ? { ...raw.diseño }
@@ -70,6 +75,19 @@ export default function PreregistroEnlaceAdmin({
     }
   };
 
+  const handleLogo = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    try {
+      const dataUrl = await leerImagenComoDataUrl(file);
+      setLogoUrl(dataUrl);
+    } catch (err) {
+      setError(err.message || 'No se pudo leer el logo');
+    }
+  };
+
   if (!slug) return null;
 
   const guardar = async (e) => {
@@ -84,6 +102,8 @@ export default function PreregistroEnlaceAdmin({
         preregistro_activo: Boolean(activo),
         preregistro_titulo: titulo.trim(),
         preregistro_mensaje: mensaje.trim(),
+        logo_url: logoUrl || null,
+        color_primario: colorPrimario || '#1d4ed8',
       };
       const res = await saveReciboConfig(organizacionId, { formato, diseño });
       if (res?.error) {
@@ -133,6 +153,46 @@ export default function PreregistroEnlaceAdmin({
                 />
                 Formulario activo (si se desactiva, el enlace no acepta envíos)
               </label>
+
+              <div className="preregistro-admin-config__logo">
+                <span className="preregistro-admin-config__label">Logo del formulario y PDF</span>
+                <p className="text-muted" style={{ margin: '0.25rem 0 0.5rem', fontSize: '0.85rem' }}>
+                  PNG o JPG (máx. 5 MB). Se muestra en la página pública y en el comprobante con QR.
+                </p>
+                {logoUrl ? (
+                  <div className="preregistro-admin-config__logo-preview">
+                    <img src={logoUrl} alt="Logo preregistro" />
+                    <div className="preregistro-admin-config__logo-acciones">
+                      <label className="btn btn--ghost btn--sm">
+                        Cambiar
+                        <input type="file" accept="image/*" hidden onChange={handleLogo} />
+                      </label>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() => setLogoUrl('')}
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <label className="btn btn--ghost btn--sm">
+                    Subir logo
+                    <input type="file" accept="image/*" hidden onChange={handleLogo} />
+                  </label>
+                )}
+              </div>
+
+              <label>
+                Color de acento
+                <input
+                  type="color"
+                  value={colorPrimario || '#1d4ed8'}
+                  onChange={(e) => setColorPrimario(e.target.value)}
+                />
+              </label>
+
               <label>
                 Título del formulario
                 <input
@@ -152,7 +212,7 @@ export default function PreregistroEnlaceAdmin({
                 />
               </label>
               <button type="submit" className="btn btn--primary btn--sm" disabled={guardando}>
-                {guardando ? 'Guardando…' : 'Guardar textos'}
+                {guardando ? 'Guardando…' : 'Guardar personalización'}
               </button>
             </>
           )}

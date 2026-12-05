@@ -29,6 +29,43 @@ function enmascararWhatsapp(wa) {
   return `+${d.slice(0, 3)} ****${d.slice(-4)}`;
 }
 
+function absolutizarUrl(src) {
+  if (!src) return '';
+  if (/^(data:|https?:|blob:)/i.test(src)) return src;
+  if (typeof window === 'undefined') return src;
+  if (src.startsWith('/')) return `${window.location.origin}${src}`;
+  return `${window.location.origin}/${src}`;
+}
+
+/**
+ * Convierte logo (data URL o ruta/HTTP) a data URL + formato jsPDF.
+ */
+export async function resolverLogoParaPdf(logoUrl) {
+  if (!logoUrl) return null;
+  try {
+    let dataUrl = logoUrl;
+    if (!String(logoUrl).startsWith('data:')) {
+      const res = await fetch(absolutizarUrl(logoUrl), { mode: 'cors' });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('No se pudo leer el logo'));
+        reader.readAsDataURL(blob);
+      });
+    }
+    const mime = String(dataUrl).match(/^data:(image\/[a-zA-Z0-9.+-]+);/i)?.[1] || '';
+    let format = 'JPEG';
+    if (/png/i.test(mime)) format = 'PNG';
+    else if (/webp/i.test(mime)) format = 'WEBP';
+    else if (/gif/i.test(mime)) format = 'GIF';
+    return { dataUrl, format };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Genera y descarga un PDF mini (tipo ticket) de preinscripción.
  * El alto se calcula para que el QR y el pie no se corten.
@@ -43,13 +80,17 @@ export async function descargarPdfPreregistro({
   correo,
   yaRegistrado = false,
   fecha = new Date(),
+  logoUrl = null,
 }) {
   const pageW = 80;
   const margen = 6;
   const ancho = pageW - margen * 2;
   const qrSize = 34;
+  const logoH = logoUrl ? 22 : 0;
   const pieExtra = 16;
   const margenInferior = 8;
+
+  const logo = await resolverLogoParaPdf(logoUrl);
 
   // Estimación de alto del bloque de datos (para dimensionar la página).
   const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pageW, 200] });
@@ -69,10 +110,8 @@ export async function descargarPdfPreregistro({
   });
 
   const orgLines = probe.splitTextToSize(String(orgNombre || 'Organización').slice(0, 60), ancho);
-  const headerH = 8 + orgLines.length * 4.5 + 6 + 6 + 8;
-  const pageH = Math.ceil(
-    headerH + datosH + 6 + qrSize + pieExtra + margenInferior + 4
-  );
+  const headerH = (logo ? logoH + 4 : 0) + 8 + orgLines.length * 4.5 + 6 + 6 + 8;
+  const pageH = Math.ceil(headerH + datosH + 6 + qrSize + pieExtra + margenInferior + 4);
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -80,7 +119,24 @@ export async function descargarPdfPreregistro({
     format: [pageW, Math.max(150, pageH)],
   });
 
-  let y = 8;
+  let y = 6;
+
+  if (logo) {
+    const logoW = 28;
+    const x = (pageW - logoW) / 2;
+    try {
+      doc.addImage(logo.dataUrl, logo.format, x, y, logoW, logoH, undefined, 'FAST');
+    } catch {
+      try {
+        doc.addImage(logo.dataUrl, 'JPEG', x, y, logoW, logoH, undefined, 'FAST');
+      } catch {
+        /* sin logo si el formato falla */
+      }
+    }
+    y += logoH + 3;
+  } else {
+    y = 8;
+  }
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);

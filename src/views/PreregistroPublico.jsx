@@ -82,6 +82,7 @@ export default function PreregistroPublico() {
         correo,
         yaRegistrado: yaReg,
         fecha: new Date(),
+        logoUrl: config?.logo_url || null,
       };
       setComprobante(data);
       setDescargandoPdf(true);
@@ -93,7 +94,7 @@ export default function PreregistroPublico() {
         setDescargandoPdf(false);
       }
     },
-    [orgInfo?.nombre_oficial, orgSlug]
+    [config?.logo_url, orgInfo?.nombre_oficial, orgSlug]
   );
 
   const redescargarPdf = useCallback(async () => {

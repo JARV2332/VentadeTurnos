@@ -19,6 +19,7 @@ export default function MiniBoletaPreregistro({
   correo,
   yaRegistrado = false,
   fecha = new Date(),
+  logoUrl = null,
   onDescargar,
   descargando = false,
 }) {
@@ -39,6 +40,13 @@ export default function MiniBoletaPreregistro({
     <div className="mini-boleta-preregistro">
       <article className="mini-boleta-preregistro__ticket" aria-label="Comprobante de preregistro">
         <header className="mini-boleta-preregistro__head">
+          {logoUrl ? (
+            <img
+              src={logoUrl}
+              alt=""
+              className="mini-boleta-preregistro__logo"
+            />
+          ) : null}
           <p className="mini-boleta-preregistro__org">{orgNombre}</p>
           <h2 className="mini-boleta-preregistro__titulo">
             {yaRegistrado ? 'Ya preinscrito' : 'Preinscripción'}
