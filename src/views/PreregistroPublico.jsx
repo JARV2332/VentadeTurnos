@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import AppFooter from '../components/AppFooter';
 import PhoneInput502 from '../components/PhoneInput502';
 import MiniBoletaPreregistro from '../components/MiniBoletaPreregistro';
