@@ -85,7 +85,7 @@ const BRAZO_ENTREGA_REPORT_FIELDS =
   'id, turno_id, numero_turno, numero_brazo, lado, estado, precio_pagado, codigo_boleta_qr, compra_id, cargador_id, mesa_id, vendedor_id, operador_nombre, metodo_pago, estado_entrega, entregado_en, entregado_por, entregado_a_tercero, entregado_receptor_nombre, pago_confirmado_en, updated_at, created_at';
 
 const CARGADOR_LIST_FIELDS =
-  'id, organizacion_id, nombre_completo, whatsapp, correo, cui_o_identificacion, telefono_emergencia, sexo';
+  'id, organizacion_id, nombre_completo, whatsapp, correo, cui_o_identificacion, telefono_emergencia, sexo, created_at';
 
 const BRAZO_DEVOTO_FIELDS =
   'id, turno_id, numero_turno, numero_brazo, lado, estado, reserva_apartado, apartado_notas, asignado_nombre, cargador_id, precio_pagado, codigo_boleta_qr, compra_id, estado_entrega';
@@ -1214,14 +1214,16 @@ export async function getCargadoresByOrg(organizacionId) {
   let { data, error } = await supabase
     .from('cargadores_organizacion')
     .select(CARGADOR_LIST_FIELDS)
-    .eq('organizacion_id', organizacionId);
+    .eq('organizacion_id', organizacionId)
+    .order('created_at', { ascending: false });
   if (error && isMissingColumn(error, 'sexo')) {
     ({ data, error } = await supabase
       .from('cargadores_organizacion')
       .select(
-        'id, organizacion_id, nombre_completo, whatsapp, correo, cui_o_identificacion, telefono_emergencia'
+        'id, organizacion_id, nombre_completo, whatsapp, correo, cui_o_identificacion, telefono_emergencia, created_at'
       )
-      .eq('organizacion_id', organizacionId));
+      .eq('organizacion_id', organizacionId)
+      .order('created_at', { ascending: false }));
   }
   if (error) throw error;
   return data || [];

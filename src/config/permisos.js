@@ -193,9 +193,9 @@ export const PLANTILLAS_ROL = {
 /** Permiso para gestionar roles y usuarios (solo administrador) */
 export const PERMISO_GESTION_USUARIOS = 'usuarios';
 
-/** Permisos al crear una org nueva (devotos se asigna explícitamente al rol). */
+/** Permisos del rol Administrador al crear una org (incluye Devotos / preregistro). */
 export const PERMISOS_ADMIN_COMPLETO = PANTALLAS.filter(
-  (p) => p.id !== 'devotos'
+  (p) => p.id !== 'plataforma'
 ).map((p) => p.id);
 
 export function tienePermiso(permisos, permisoId) {

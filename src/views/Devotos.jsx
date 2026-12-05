@@ -34,6 +34,71 @@ function formatTelefonoGt(valor) {
   return valor;
 }
 
+function formatFechaRegistro(valor) {
+  if (!valor) return '—';
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('es-GT', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function inicioDelDiaLocal() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function escaparCsv(valor) {
+  const t = String(valor ?? '');
+  if (/[",\n\r]/.test(t)) return `"${t.replace(/"/g, '""')}"`;
+  return t;
+}
+
+function descargarCsvDevotos(lista, orgNombre) {
+  const headers = [
+    'Nombre',
+    'CUI/DPI',
+    'Sexo',
+    'WhatsApp',
+    'Correo',
+    'Emergencia',
+    'Registrado',
+  ];
+  const rows = lista.map((d) =>
+    [
+      d.nombre_completo,
+      d.cui_o_identificacion,
+      etiquetaSexo(d.sexo),
+      d.whatsapp,
+      d.correo,
+      d.telefono_emergencia,
+      d.created_at ? new Date(d.created_at).toISOString() : '',
+    ]
+      .map(escaparCsv)
+      .join(',')
+  );
+  const bom = '\uFEFF';
+  const blob = new Blob([bom + [headers.join(','), ...rows].join('\n')], {
+    type: 'text/csv;charset=utf-8;',
+  });
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 10);
+  const safe = String(orgNombre || 'devotos')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40);
+  a.href = URL.createObjectURL(blob);
+  a.download = `preregistro-${safe || 'lista'}-${stamp}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 export default function Devotos() {
   const { organizacionId, organizacion } = useAuth();
   const [searchParams] = useSearchParams();
@@ -46,6 +111,7 @@ export default function Devotos() {
   const [okMsg, setOkMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [eliminandoId, setEliminandoId] = useState(null);
+  const [refrescando, setRefrescando] = useState(false);
 
   const refresh = useCallback(async () => {
     const lista = await getCargadoresByOrg(organizacionId);
@@ -61,11 +127,28 @@ export default function Devotos() {
     if (q?.trim()) setBusqueda(q.trim());
   }, [searchParams]);
 
+  const stats = useMemo(() => {
+    const lista = devotos || [];
+    const hoy = inicioDelDiaLocal();
+    let hoyCount = 0;
+    let m = 0;
+    let f = 0;
+    for (const d of lista) {
+      if (d.created_at && new Date(d.created_at) >= hoy) hoyCount += 1;
+      if (d.sexo === 'M') m += 1;
+      else if (d.sexo === 'F') f += 1;
+    }
+    return { total: lista.length, hoy: hoyCount, m, f };
+  }, [devotos]);
+
   const devotosFiltrados = useMemo(() => {
     const q = normalizarBusqueda(busqueda);
-    const lista = [...(devotos || [])].sort((a, b) =>
-      (a.nombre_completo || '').localeCompare(b.nombre_completo || '', 'es')
-    );
+    const lista = [...(devotos || [])].sort((a, b) => {
+      const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+      if (tb !== ta) return tb - ta;
+      return (a.nombre_completo || '').localeCompare(b.nombre_completo || '', 'es');
+    });
     if (!q) return lista;
     return lista.filter((d) => {
       const nombre = normalizarBusqueda(d.nombre_completo);
@@ -145,6 +228,18 @@ export default function Devotos() {
     }
   };
 
+  const handleRefrescar = async () => {
+    setRefrescando(true);
+    setErrorMsg('');
+    try {
+      await refresh();
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudo actualizar la lista.');
+    } finally {
+      setRefrescando(false);
+    }
+  };
+
   if (devotos === null) {
     return (
       <Layout title="Devotos" subtitle={`Registro de ${TERMINO_DEVOTO.toLowerCase()}s`}>
@@ -156,7 +251,7 @@ export default function Devotos() {
   return (
     <Layout
       title="Devotos"
-      subtitle={`Crear, editar o eliminar ${TERMINO_DEVOTO.toLowerCase()}s de la organización`}
+      subtitle="Personas del preregistro público y registro interno (aparecen en taquilla con el DPI)"
     >
       {okMsg && <div className="alert alert--success">{okMsg}</div>}
       {errorMsg && <div className="alert alert--error">{errorMsg}</div>}
@@ -167,6 +262,25 @@ export default function Devotos() {
         className="devotos-preregistro"
         mostrarConfig
       />
+
+      <section className="devotos-stats" aria-label="Resumen de preregistro">
+        <div className="devotos-stats__item">
+          <span className="devotos-stats__label">Total registrados</span>
+          <strong className="devotos-stats__value">{stats.total}</strong>
+        </div>
+        <div className="devotos-stats__item">
+          <span className="devotos-stats__label">Hoy</span>
+          <strong className="devotos-stats__value">{stats.hoy}</strong>
+        </div>
+        <div className="devotos-stats__item">
+          <span className="devotos-stats__label">Masculino</span>
+          <strong className="devotos-stats__value">{stats.m}</strong>
+        </div>
+        <div className="devotos-stats__item">
+          <span className="devotos-stats__label">Femenino</span>
+          <strong className="devotos-stats__value">{stats.f}</strong>
+        </div>
+      </section>
 
       <section className="panel devotos-panel">
         <div className="devotos-panel__head">
@@ -180,13 +294,37 @@ export default function Devotos() {
               autoComplete="off"
             />
           </label>
-          <button type="button" className="btn btn--primary" onClick={abrirCrear}>
-            Nuevo devoto(a)
-          </button>
+          <div className="devotos-panel__acciones-head">
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={handleRefrescar}
+              disabled={refrescando}
+            >
+              {refrescando ? 'Actualizando…' : 'Actualizar'}
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() =>
+                descargarCsvDevotos(
+                  busqueda ? devotosFiltrados : devotos,
+                  organizacion?.nombre_oficial || organizacion?.subdominio_slug
+                )
+              }
+              disabled={!devotosFiltrados.length}
+            >
+              Exportar CSV
+            </button>
+            <button type="button" className="btn btn--primary" onClick={abrirCrear}>
+              Nuevo devoto(a)
+            </button>
+          </div>
         </div>
         <p className="text-muted config-hint">
-          {devotosFiltrados.length} de {devotos.length} registrado(s). El CUI es único por devoto;
-          teléfono y correo pueden repetirse. Los cambios se reflejan en boletas, correos y entrega.{' '}
+          {devotosFiltrados.length} de {devotos.length} registrado(s). Quien llena el formulario
+          público aparece aquí al instante; un mismo DPI solo se acepta una vez. Los cambios se
+          reflejan en boletas, correos y entrega.{' '}
           <Link to="/consulta-turnos">Consultar turnos asignados →</Link>
         </p>
 
@@ -194,6 +332,7 @@ export default function Devotos() {
           <table className="data-table">
             <thead>
               <tr>
+                <th>Registrado</th>
                 <th>Nombre</th>
                 <th>CUI / DPI</th>
                 <th>Sexo</th>
@@ -206,13 +345,16 @@ export default function Devotos() {
             <tbody>
               {devotosFiltrados.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-muted">
-                    {busqueda ? 'Sin resultados para la búsqueda.' : 'Aún no hay devotos registrados.'}
+                  <td colSpan={8} className="text-muted">
+                    {busqueda
+                      ? 'Sin resultados para la búsqueda.'
+                      : 'Aún no hay personas preregistradas.'}
                   </td>
                 </tr>
               ) : (
                 devotosFiltrados.map((d) => (
                   <tr key={d.id}>
+                    <td>{formatFechaRegistro(d.created_at)}</td>
                     <td>
                       <strong>{d.nombre_completo}</strong>
                     </td>

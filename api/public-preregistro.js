@@ -10,10 +10,13 @@ import { getSupabaseConfig } from './_lib/verifyCaller.js';
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** Máx. envíos por IP (hash) en 10 minutos, por organización. */
-const MAX_POR_IP_10_MIN = 5;
-/** Máx. preregistros nuevos por organización en 60 segundos (anti-volcado). */
-const MAX_POR_ORG_60_SEG = 80;
+/** Máx. envíos por IP (hash) en 10 minutos, por organización (anti-bots). */
+const MAX_POR_IP_10_MIN = 8;
+/**
+ * Máx. preregistros nuevos por organización en 60 segundos.
+ * ~150/min aguanta picos de miles al día sin abrirse a volcados automatizados.
+ */
+const MAX_POR_ORG_60_SEG = 150;
 
 const orgCache = new Map();
 const ORG_CACHE_MS = 60_000;

@@ -6,6 +6,7 @@ import { getSupabaseConfig } from './_lib/verifyCaller.js';
 
 const PERMISOS_ADMIN = [
   'dashboard', 'taquilla', 'entrega', 'caja', 'impresion',
+  'devotos', 'consulta_turnos', 'listado_turnos',
   'config', 'config_correo', 'usuarios', 'import_reservas',
 ];
 
