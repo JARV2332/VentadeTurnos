@@ -31,7 +31,7 @@ export function urlImagenEntregaEmail() {
   const base = (
     process.env.REACT_APP_APP_URL ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
-    'https://ventade-turnos.vercel.app'
+    'https://www.ventadeturnos.com'
   ).replace(/\/$/, '');
   return `${base}/email/asuncion-entrega.png`;
 }

@@ -3,7 +3,7 @@
  * Si el enlace cae en localhost, reenvía a producción con el mismo hash.
  */
 const PRODUCTION_APP_URL =
-  process.env.REACT_APP_APP_URL?.replace(/\/$/, '') || 'https://ventade-turnos.vercel.app';
+  process.env.REACT_APP_APP_URL?.replace(/\/$/, '') || 'https://www.ventadeturnos.com';
 
 export function redirectAuthCallbackFromLocalhost() {
   if (typeof window === 'undefined') return;

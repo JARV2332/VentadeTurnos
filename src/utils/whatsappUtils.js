@@ -6,7 +6,7 @@ function getAppBaseUrl() {
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin;
   }
-  return process.env.REACT_APP_APP_URL || 'https://ventadeturnos.vercel.app';
+  return process.env.REACT_APP_APP_URL || 'https://www.ventadeturnos.com';
 }
 
 function normalizarTelefono502(telefono) {

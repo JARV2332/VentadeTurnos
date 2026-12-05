@@ -18,6 +18,8 @@ const REF =
   'emmkatautioefhmvxejg';
 
 const PRODUCTION_URLS = [
+  'https://www.ventadeturnos.com',
+  'https://ventadeturnos.com',
   'https://ventade-turnos.vercel.app',
   'https://ventadeturnos.vercel.app',
 ];

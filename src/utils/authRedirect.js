@@ -10,7 +10,7 @@ export function getAppUrl() {
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin.replace(/\/$/, '');
   }
-  return 'https://ventade-turnos.vercel.app';
+  return 'https://www.ventadeturnos.com';
 }
 
 export function authCallbackUrl(path) {
