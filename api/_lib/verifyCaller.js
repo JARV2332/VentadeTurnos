@@ -1,13 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
+import { getProductionSupabaseConfig } from './productionSupabase.js';
 
+/**
+ * Siempre la DB canónica (lhbalf), aunque Vercel de otra cuenta
+ * tenga env viejo (dblphv). Así www.ventadeturnos.com queda alineado.
+ */
 export function getSupabaseConfig() {
-  const url =
-    process.env.REACT_APP_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    'https://lhbalfmlctawmfbpccfo.supabase.co';
-  const anonKey = process.env.REACT_APP_SUPABASE_ANON_KEY;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return { url, anonKey, serviceKey };
+  return getProductionSupabaseConfig();
 }
 
 /**

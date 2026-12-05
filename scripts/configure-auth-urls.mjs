@@ -13,9 +13,9 @@ dotenv.config({ path: path.join(__dirname, '..', '.env.local') });
 
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
 const REF =
-  process.env.SUPABASE_PROJECT_REF_NEW ||
   process.env.SUPABASE_PROJECT_REF ||
-  'emmkatautioefhmvxejg';
+  process.env.SUPABASE_PROJECT_REF_NEW ||
+  'lhbalfmlctawmfbpccfo';
 
 const PRODUCTION_URLS = [
   'https://www.ventadeturnos.com',

@@ -14,7 +14,7 @@ import {
 } from '../utils/emailTemplateUtils';
 import { construirCorreoEntrega } from '../utils/entregaEmailUtils';
 
-const APP_URL = process.env.REACT_APP_APP_URL || 'https://ventadeturnos.com';
+const APP_URL = process.env.REACT_APP_APP_URL || 'https://www.ventadeturnos.com';
 const EMAIL_WEBHOOK_URL =
   process.env.REACT_APP_EMAIL_WEBHOOK_URL ||
   (process.env.NODE_ENV === 'production' ? '/api/send-email' : '');

@@ -14,13 +14,14 @@ export const MOCK_MODE =
     ? false
     : process.env.REACT_APP_MOCK_MODE !== 'false';
 
-const supabaseUrl =
-  process.env.REACT_APP_SUPABASE_URL || 'https://lhbalfmlctawmfbpccfo.supabase.co';
+/**
+ * DB canónica de producción. Se fuerza a lhbalf aunque el proyecto Vercel
+ * del dominio tenga REACT_APP_SUPABASE_* apuntando a dblphv/emmkata.
+ */
+const supabaseUrl = 'https://lhbalfmlctawmfbpccfo.supabase.co';
 
-/** Clave pública (publishable/anon). Fallback si Vercel no inyecta env en el build. */
-const supabaseAnonKey =
-  process.env.REACT_APP_SUPABASE_ANON_KEY ||
-  'sb_publishable_SxcIq1Z0bZg9NX3yr4DDtg_tlSPXPk5';
+/** Clave pública (publishable/anon) de lhbalf. */
+const supabaseAnonKey = 'sb_publishable_SxcIq1Z0bZg9NX3yr4DDtg_tlSPXPk5';
 
 if (!MOCK_MODE && !supabaseAnonKey) {
   throw new Error(

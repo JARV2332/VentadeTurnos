@@ -2,6 +2,7 @@
  * Super admin: crea asociación + rol Administrador + usuario admin.
  */
 import { createClient } from '@supabase/supabase-js';
+import { getSupabaseConfig } from './_lib/verifyCaller.js';
 
 const PERMISOS_ADMIN = [
   'dashboard', 'taquilla', 'entrega', 'caja', 'impresion',
@@ -18,11 +19,7 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'No autorizado' });
   }
 
-  const url =
-    process.env.REACT_APP_SUPABASE_URL ||
-    'https://kolhnoectddjgfowyvux.supabase.co';
-  const anonKey = process.env.REACT_APP_SUPABASE_ANON_KEY;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const { url, anonKey, serviceKey } = getSupabaseConfig();
 
   if (!anonKey || !serviceKey) {
     return res.status(500).json({ error: 'Servidor sin configurar' });
