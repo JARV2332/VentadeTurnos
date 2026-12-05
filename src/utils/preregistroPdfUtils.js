@@ -29,7 +29,7 @@ function enmascararWhatsapp(wa) {
   return `+${d.slice(0, 3)} ****${d.slice(-4)}`;
 }
 
-function absolutizarUrl(src) {
+export function absolutizarUrlLogo(src) {
   if (!src) return '';
   if (/^(data:|https?:|blob:)/i.test(src)) return src;
   if (typeof window === 'undefined') return src;
@@ -37,30 +37,42 @@ function absolutizarUrl(src) {
   return `${window.location.origin}/${src}`;
 }
 
+function cargarImagen(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    if (!String(src).startsWith('data:')) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('No se pudo cargar el logo'));
+    img.src = src;
+  });
+}
+
 /**
- * Convierte logo (data URL o ruta/HTTP) a data URL + formato jsPDF.
+ * Rasteriza cualquier logo a PNG (jsPDF falla con algunos JPG/WhatsApp).
  */
 export async function resolverLogoParaPdf(logoUrl) {
-  if (!logoUrl) return null;
+  if (!logoUrl || typeof document === 'undefined') return null;
   try {
-    let dataUrl = logoUrl;
-    if (!String(logoUrl).startsWith('data:')) {
-      const res = await fetch(absolutizarUrl(logoUrl), { mode: 'cors' });
-      if (!res.ok) return null;
-      const blob = await res.blob();
-      dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('No se pudo leer el logo'));
-        reader.readAsDataURL(blob);
-      });
-    }
-    const mime = String(dataUrl).match(/^data:(image\/[a-zA-Z0-9.+-]+);/i)?.[1] || '';
-    let format = 'JPEG';
-    if (/png/i.test(mime)) format = 'PNG';
-    else if (/webp/i.test(mime)) format = 'WEBP';
-    else if (/gif/i.test(mime)) format = 'GIF';
-    return { dataUrl, format };
+    const src = absolutizarUrlLogo(logoUrl);
+    const img = await cargarImagen(src);
+    const maxW = 480;
+    const naturalW = img.naturalWidth || img.width || 1;
+    const naturalH = img.naturalHeight || img.height || 1;
+    const scale = Math.min(1, maxW / naturalW);
+    const w = Math.max(1, Math.round(naturalW * scale));
+    const h = Math.max(1, Math.round(naturalH * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/png');
+    return { dataUrl, format: 'PNG', width: w, height: h };
   } catch {
     return null;
   }
@@ -68,7 +80,7 @@ export async function resolverLogoParaPdf(logoUrl) {
 
 /**
  * Genera y descarga un PDF mini (tipo ticket) de preinscripción.
- * El alto se calcula para que el QR y el pie no se corten.
+ * Incluye logo (si hay) + QR; el alto se calcula para que no se corte.
  */
 export async function descargarPdfPreregistro({
   orgNombre,
@@ -86,14 +98,20 @@ export async function descargarPdfPreregistro({
   const margen = 6;
   const ancho = pageW - margen * 2;
   const qrSize = 34;
-  const logoH = logoUrl ? 22 : 0;
   const pieExtra = 16;
   const margenInferior = 8;
 
   const logo = await resolverLogoParaPdf(logoUrl);
+  let logoW = 0;
+  let logoH = 0;
+  if (logo) {
+    const maxLogoW = 32;
+    const ratio = (logo.height || 1) / (logo.width || 1);
+    logoW = maxLogoW;
+    logoH = Math.min(30, Math.max(16, maxLogoW * ratio));
+  }
 
-  // Estimación de alto del bloque de datos (para dimensionar la página).
-  const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pageW, 200] });
+  const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pageW, 220] });
   probe.setFontSize(9);
   const filas = [
     ['Nombre', String(nombre || '—')],
@@ -116,23 +134,14 @@ export async function descargarPdfPreregistro({
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
-    format: [pageW, Math.max(150, pageH)],
+    format: [pageW, Math.max(160, pageH)],
   });
 
   let y = 6;
 
   if (logo) {
-    const logoW = 28;
     const x = (pageW - logoW) / 2;
-    try {
-      doc.addImage(logo.dataUrl, logo.format, x, y, logoW, logoH, undefined, 'FAST');
-    } catch {
-      try {
-        doc.addImage(logo.dataUrl, 'JPEG', x, y, logoW, logoH, undefined, 'FAST');
-      } catch {
-        /* sin logo si el formato falla */
-      }
-    }
+    doc.addImage(logo.dataUrl, 'PNG', x, y, logoW, logoH, undefined, 'FAST');
     y += logoH + 3;
   } else {
     y = 8;

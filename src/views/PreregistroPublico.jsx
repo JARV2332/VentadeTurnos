@@ -5,7 +5,7 @@ import PhoneInput502 from '../components/PhoneInput502';
 import MiniBoletaPreregistro from '../components/MiniBoletaPreregistro';
 import { isValidCui, normalizarCui } from '../utils/cuiUtils';
 import { isValidGtWhatsapp } from '../utils/phoneGtUtils';
-import { descargarPdfPreregistro } from '../utils/preregistroPdfUtils';
+import { absolutizarUrlLogo, descargarPdfPreregistro } from '../utils/preregistroPdfUtils';
 import { SEXO_OPCIONES, isValidSexo } from '../utils/sexoUtils';
 
 const EMPTY = {
@@ -82,7 +82,7 @@ export default function PreregistroPublico() {
         correo,
         yaRegistrado: yaReg,
         fecha: new Date(),
-        logoUrl: config?.logo_url || null,
+        logoUrl: absolutizarUrlLogo(config?.logo_url) || null,
       };
       setComprobante(data);
       setDescargandoPdf(true);

@@ -81,8 +81,33 @@ export default function PreregistroEnlaceAdmin({
     if (!file) return;
     setError('');
     try {
-      const dataUrl = await leerImagenComoDataUrl(file);
+      const raw = await leerImagenComoDataUrl(file);
+      // Normaliza a PNG pequeño para que el PDF/QR no falle con JPG de WhatsApp.
+      const dataUrl = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const max = 600;
+          const scale = Math.min(1, max / (img.naturalWidth || 1));
+          const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+          const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(raw);
+            return;
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = () => reject(new Error('No se pudo procesar el logo'));
+        img.src = raw;
+      });
       setLogoUrl(dataUrl);
+      setMsg('Logo listo. Pulse «Guardar personalización» para aplicarlo en la página y el PDF.');
     } catch (err) {
       setError(err.message || 'No se pudo leer el logo');
     }
