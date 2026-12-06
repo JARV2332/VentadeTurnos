@@ -57,7 +57,7 @@ export async function resolverLogoParaPdf(logoUrl) {
   try {
     const src = absolutizarUrlLogo(logoUrl);
     const img = await cargarImagen(src);
-    const maxW = 480;
+    const maxW = 1000;
     const naturalW = img.naturalWidth || img.width || 1;
     const naturalH = img.naturalHeight || img.height || 1;
     const scale = Math.min(1, maxW / naturalW);
@@ -79,8 +79,7 @@ export async function resolverLogoParaPdf(logoUrl) {
 }
 
 /**
- * Genera y descarga un PDF mini (tipo ticket) de preinscripción.
- * Incluye logo (si hay) + QR; el alto se calcula para que no se corte.
+ * Comprobante PDF más ancho (tipo media carta) con encabezado/logo a lo ancho.
  */
 export async function descargarPdfPreregistro({
   orgNombre,
@@ -94,72 +93,83 @@ export async function descargarPdfPreregistro({
   fecha = new Date(),
   logoUrl = null,
 }) {
-  const pageW = 80;
-  const margen = 6;
+  // Más ancho que el ticket térmico de 80mm para que el encabezado se lea bien.
+  const pageW = 120;
+  const margen = 10;
   const ancho = pageW - margen * 2;
-  const qrSize = 34;
-  const pieExtra = 16;
-  const margenInferior = 8;
+  const qrSize = 42;
+  const pieExtra = 14;
+  const margenInferior = 10;
 
   const logo = await resolverLogoParaPdf(logoUrl);
   let logoW = 0;
   let logoH = 0;
   if (logo) {
-    const maxLogoW = 32;
+    // Encabezado a casi todo el ancho (banner).
+    logoW = ancho;
     const ratio = (logo.height || 1) / (logo.width || 1);
-    logoW = maxLogoW;
-    logoH = Math.min(30, Math.max(16, maxLogoW * ratio));
+    logoH = Math.min(42, Math.max(18, logoW * ratio));
   }
 
-  const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pageW, 220] });
-  probe.setFontSize(9);
+  const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pageW, 260] });
+  probe.setFontSize(10);
   const filas = [
     ['Nombre', String(nombre || '—')],
     ['DPI / CUI', String(cui || '—')],
     ['Sexo', etiquetaSexo(sexo)],
     ['WhatsApp', enmascararWhatsapp(whatsapp)],
-    ['Correo', String(correo || '—').slice(0, 42)],
+    ['Correo', String(correo || '—')],
     ['Fecha', formatearFecha(fecha)],
   ];
+
+  const labelCol = 28;
+  const valorAncho = ancho - labelCol - 2;
   let datosH = 0;
   filas.forEach(([, valor]) => {
-    const lines = probe.splitTextToSize(valor, ancho - 2);
-    datosH += 3.5 + lines.length * 3.6 + 1.5;
+    const lines = probe.splitTextToSize(valor, valorAncho);
+    datosH += Math.max(6, lines.length * 4.2) + 2;
   });
 
-  const orgLines = probe.splitTextToSize(String(orgNombre || 'Organización').slice(0, 60), ancho);
-  const headerH = (logo ? logoH + 4 : 0) + 8 + orgLines.length * 4.5 + 6 + 6 + 8;
-  const pageH = Math.ceil(headerH + datosH + 6 + qrSize + pieExtra + margenInferior + 4);
+  const orgLines = probe.splitTextToSize(String(orgNombre || 'Organización').slice(0, 80), ancho);
+  const mostrarNombreOrg = !logo;
+  const headerH =
+    (logo ? logoH + 5 : 0) +
+    (mostrarNombreOrg ? orgLines.length * 5 + 4 : 0) +
+    8 +
+    6 +
+    8;
+  const pageH = Math.ceil(headerH + datosH + 8 + qrSize + pieExtra + margenInferior + 6);
 
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
-    format: [pageW, Math.max(160, pageH)],
+    format: [pageW, Math.max(180, pageH)],
   });
 
-  let y = 6;
+  let y = 8;
 
   if (logo) {
-    const x = (pageW - logoW) / 2;
+    const x = margen;
     doc.addImage(logo.dataUrl, 'PNG', x, y, logoW, logoH, undefined, 'FAST');
-    y += logoH + 3;
-  } else {
-    y = 8;
+    y += logoH + 5;
+  }
+
+  if (mostrarNombreOrg) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text(orgLines, pageW / 2, y, { align: 'center' });
+    y += orgLines.length * 5 + 3;
   }
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text(orgLines, pageW / 2, y, { align: 'center' });
-  y += orgLines.length * 4.5 + 3;
-
-  doc.setFontSize(12);
+  doc.setFontSize(14);
   doc.text(yaRegistrado ? 'YA PREINSCRITO' : 'PREINSCRIPCIÓN', pageW / 2, y, {
     align: 'center',
   });
-  y += 5;
+  y += 6;
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
+  doc.setFontSize(8.5);
   doc.text('Comprobante de preregistro (no es boleta de turno)', pageW / 2, y, {
     align: 'center',
     maxWidth: ancho,
@@ -168,39 +178,39 @@ export async function descargarPdfPreregistro({
 
   doc.setDrawColor(180);
   doc.line(margen, y, pageW - margen, y);
-  y += 5;
+  y += 6;
 
-  doc.setFontSize(9);
+  doc.setFontSize(10);
   filas.forEach(([label, valor]) => {
     doc.setFont('helvetica', 'bold');
     doc.text(`${label}:`, margen, y);
     doc.setFont('helvetica', 'normal');
-    const lines = doc.splitTextToSize(valor, ancho - 2);
-    doc.text(lines, margen, y + 3.5);
-    y += 3.5 + lines.length * 3.6 + 1.5;
+    const lines = doc.splitTextToSize(valor, valorAncho);
+    doc.text(lines, margen + labelCol, y);
+    y += Math.max(6, lines.length * 4.2) + 2;
   });
 
-  y += 1;
+  y += 2;
   doc.setDrawColor(180);
   doc.line(margen, y, pageW - margen, y);
-  y += 4;
+  y += 5;
 
   const qrPayload = payloadQrPreregistro({ orgSlug, cui, nombre });
   const qrDataUrl = await QRCode.toDataURL(qrPayload, {
-    width: 320,
+    width: 360,
     margin: 1,
     errorCorrectionLevel: 'M',
   });
   const qrX = (pageW - qrSize) / 2;
   doc.addImage(qrDataUrl, 'PNG', qrX, y, qrSize, qrSize);
-  y += qrSize + 4;
+  y += qrSize + 5;
 
-  doc.setFontSize(7);
+  doc.setFontSize(8);
   doc.text('Presente este comprobante o su DPI en taquilla.', pageW / 2, y, {
     align: 'center',
     maxWidth: ancho,
   });
-  y += 4;
+  y += 4.5;
   doc.text('El QR identifica su preregistro (no reemplaza la compra).', pageW / 2, y, {
     align: 'center',
     maxWidth: ancho,

@@ -219,13 +219,20 @@ export default function PreregistroPublico() {
 
   return (
     <div className="boleta-publica preregistro-publico">
-      <header className="boleta-publica__head">
-        <div className="boleta-publica__brand" style={{ ['--preregistro-accent']: color }}>
+      <header className="boleta-publica__head preregistro-publico__head">
+        <div className="boleta-publica__brand preregistro-publico__brand" style={{ ['--preregistro-accent']: color }}>
           {config?.logo_url ? (
-            <img src={config.logo_url} alt="" className="preregistro-publico__logo" />
-          ) : null}
-          <p className="boleta-publica__hint">{nombreOrg}</p>
-          <h1 className="mis-turnos-publico__titulo">{config?.titulo || 'Preregistro'}</h1>
+            <img
+              src={config.logo_url}
+              alt={nombreOrg}
+              className="preregistro-publico__logo preregistro-publico__logo--banner"
+            />
+          ) : (
+            <p className="boleta-publica__hint">{nombreOrg}</p>
+          )}
+          <h1 className="mis-turnos-publico__titulo preregistro-publico__titulo">
+            {config?.titulo || 'Preregistro'}
+          </h1>
         </div>
       </header>
 

@@ -2147,6 +2147,16 @@ html {
   margin-top: 0.65rem;
 }
 
+.preregistro-publico__head {
+  max-width: 44rem;
+  width: 100%;
+  padding: 0 1rem;
+}
+
+.preregistro-publico__brand {
+  width: 100%;
+}
+
 .preregistro-publico__logo {
   display: block;
   max-height: 110px;
@@ -2156,30 +2166,52 @@ html {
   object-fit: contain;
 }
 
+.preregistro-publico__logo--banner {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  height: auto;
+  margin: 0 auto 1rem;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.preregistro-publico__titulo {
+  font-size: clamp(1.15rem, 2.6vw, 1.55rem);
+  line-height: 1.3;
+  max-width: 40rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 0.25rem;
+}
+
 .preregistro-publico__card {
-  max-width: 28rem;
+  max-width: 40rem;
+  width: 100%;
   margin: 0 auto;
+  padding: 1.25rem 1.35rem;
 }
 
 .preregistro-publico__form {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 1rem;
 }
 
 .preregistro-publico__form label {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  font-size: 0.9rem;
+  gap: 0.4rem;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
 .preregistro-publico__form input {
   font-weight: 400;
-  padding: 0.55rem 0.7rem;
+  padding: 0.7rem 0.85rem;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border-radius: 10px;
+  font-size: 1rem;
 }
 
 .preregistro-publico__hp {
@@ -2290,13 +2322,17 @@ html {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  width: 100%;
+  max-width: 28rem;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .mini-boleta-preregistro__ticket {
   background: #fff;
   border: 1px dashed #94a3b8;
   border-radius: 12px;
-  padding: 1rem 1.1rem;
+  padding: 1.15rem 1.25rem;
   text-align: center;
 }
 
@@ -2307,6 +2343,15 @@ html {
   max-width: 120px;
   margin: 0 auto 0.5rem;
   object-fit: contain;
+}
+
+.mini-boleta-preregistro__logo--banner {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  height: auto;
+  margin: 0 auto 0.75rem;
+  border-radius: 8px;
 }
 
 .mini-boleta-preregistro__org {

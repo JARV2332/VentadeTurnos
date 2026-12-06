@@ -43,11 +43,12 @@ export default function MiniBoletaPreregistro({
           {logoUrl ? (
             <img
               src={logoUrl}
-              alt=""
-              className="mini-boleta-preregistro__logo"
+              alt={orgNombre || ''}
+              className="mini-boleta-preregistro__logo mini-boleta-preregistro__logo--banner"
             />
-          ) : null}
-          <p className="mini-boleta-preregistro__org">{orgNombre}</p>
+          ) : (
+            <p className="mini-boleta-preregistro__org">{orgNombre}</p>
+          )}
           <h2 className="mini-boleta-preregistro__titulo">
             {yaRegistrado ? 'Ya preinscrito' : 'Preinscripción'}
           </h2>
