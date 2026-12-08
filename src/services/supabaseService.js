@@ -1211,22 +1211,41 @@ export async function getCargadorById(cargadorId) {
 }
 
 export async function getCargadoresByOrg(organizacionId) {
-  let { data, error } = await supabase
-    .from('cargadores_organizacion')
-    .select(CARGADOR_LIST_FIELDS)
-    .eq('organizacion_id', organizacionId)
-    .order('created_at', { ascending: false });
-  if (error && isMissingColumn(error, 'sexo')) {
-    ({ data, error } = await supabase
+  // PostgREST/Supabase limita ~1000 filas por request; hay que paginar.
+  const PAGE = 1000;
+  const all = [];
+  let from = 0;
+  let fields = CARGADOR_LIST_FIELDS;
+  let omitSexo = false;
+
+  for (;;) {
+    let q = supabase
       .from('cargadores_organizacion')
-      .select(
-        'id, organizacion_id, nombre_completo, whatsapp, correo, cui_o_identificacion, telefono_emergencia, created_at'
-      )
+      .select(fields)
       .eq('organizacion_id', organizacionId)
-      .order('created_at', { ascending: false }));
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE - 1);
+    let { data, error } = await q;
+
+    if (error && !omitSexo && isMissingColumn(error, 'sexo')) {
+      omitSexo = true;
+      fields =
+        'id, organizacion_id, nombre_completo, whatsapp, correo, cui_o_identificacion, telefono_emergencia, created_at';
+      ({ data, error } = await supabase
+        .from('cargadores_organizacion')
+        .select(fields)
+        .eq('organizacion_id', organizacionId)
+        .order('created_at', { ascending: false })
+        .range(from, from + PAGE - 1));
+    }
+    if (error) throw error;
+    const batch = data || [];
+    all.push(...batch);
+    if (batch.length < PAGE) break;
+    from += PAGE;
   }
-  if (error) throw error;
-  return data || [];
+
+  return all;
 }
 
 /** Solo los devotos referenciados (evita cargar miles de filas en taquilla/impresión). */
