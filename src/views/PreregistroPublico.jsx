@@ -85,11 +85,15 @@ export default function PreregistroPublico() {
         logoUrl: absolutizarUrlLogo(config?.logo_url) || null,
       };
       setComprobante(data);
+      // Deja pintar el éxito primero; luego intenta el PDF (más estable en celulares).
       setDescargandoPdf(true);
+      await new Promise((r) => setTimeout(r, 50));
       try {
         await descargarPdfPreregistro(data);
       } catch {
-        setError('Preregistro guardado, pero no se pudo descargar el PDF. Use el botón Descarga.');
+        setError(
+          'Preregistro guardado. Si el PDF no bajó, pulse «Descargar PDF» o permita descargas en el navegador.'
+        );
       } finally {
         setDescargandoPdf(false);
       }

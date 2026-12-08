@@ -37,27 +37,39 @@ export function absolutizarUrlLogo(src) {
   return `${window.location.origin}/${src}`;
 }
 
-function cargarImagen(src) {
+const logoCache = new Map();
+
+function cargarImagen(src, timeoutMs = 4000) {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    let done = false;
+    const finish = (fn, arg) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      fn(arg);
+    };
+    const timer = setTimeout(() => finish(reject, new Error('timeout logo')), timeoutMs);
     if (!String(src).startsWith('data:')) {
       img.crossOrigin = 'anonymous';
     }
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('No se pudo cargar el logo'));
+    img.onload = () => finish(resolve, img);
+    img.onerror = () => finish(reject, new Error('No se pudo cargar el logo'));
     img.src = src;
   });
 }
 
 /**
- * Rasteriza cualquier logo a PNG (jsPDF falla con algunos JPG/WhatsApp).
+ * Logo liviano (JPEG) para no tumbar celulares al generar el PDF.
  */
 export async function resolverLogoParaPdf(logoUrl) {
   if (!logoUrl || typeof document === 'undefined') return null;
+  const src = absolutizarUrlLogo(logoUrl);
+  if (logoCache.has(src)) return logoCache.get(src);
+
   try {
-    const src = absolutizarUrlLogo(logoUrl);
     const img = await cargarImagen(src);
-    const maxW = 1000;
+    const maxW = 640;
     const naturalW = img.naturalWidth || img.width || 1;
     const naturalH = img.naturalHeight || img.height || 1;
     const scale = Math.min(1, maxW / naturalW);
@@ -71,15 +83,35 @@ export async function resolverLogoParaPdf(logoUrl) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
-    const dataUrl = canvas.toDataURL('image/png');
-    return { dataUrl, format: 'PNG', width: w, height: h };
+    // JPEG mucho más liviano que PNG en banners.
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+    const resolved = { dataUrl, format: 'JPEG', width: w, height: h };
+    logoCache.set(src, resolved);
+    return resolved;
   } catch {
+    logoCache.set(src, null);
     return null;
   }
 }
 
+function dispararDescargaBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    a.remove();
+  }, 1500);
+}
+
 /**
- * Comprobante PDF más ancho (tipo media carta) con encabezado/logo a lo ancho.
+ * Comprobante PDF más ancho, con descarga compatible móvil.
+ * Si el logo falla/tarda, igual genera el PDF sin encabezado gráfico.
  */
 export async function descargarPdfPreregistro({
   orgNombre,
@@ -93,7 +125,6 @@ export async function descargarPdfPreregistro({
   fecha = new Date(),
   logoUrl = null,
 }) {
-  // Más ancho que el ticket térmico de 80mm para que el encabezado se lea bien.
   const pageW = 120;
   const margen = 10;
   const ancho = pageW - margen * 2;
@@ -105,7 +136,6 @@ export async function descargarPdfPreregistro({
   let logoW = 0;
   let logoH = 0;
   if (logo) {
-    // Encabezado a casi todo el ancho (banner).
     logoW = ancho;
     const ratio = (logo.height || 1) / (logo.width || 1);
     logoH = Math.min(42, Math.max(18, logoW * ratio));
@@ -149,16 +179,21 @@ export async function descargarPdfPreregistro({
   let y = 8;
 
   if (logo) {
-    const x = margen;
-    doc.addImage(logo.dataUrl, 'PNG', x, y, logoW, logoH, undefined, 'FAST');
-    y += logoH + 5;
+    try {
+      doc.addImage(logo.dataUrl, logo.format || 'JPEG', margen, y, logoW, logoH, undefined, 'FAST');
+      y += logoH + 5;
+    } catch {
+      // Continúa sin logo si el dispositivo no aguanta la imagen.
+    }
   }
 
-  if (mostrarNombreOrg) {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(12);
-    doc.text(orgLines, pageW / 2, y, { align: 'center' });
-    y += orgLines.length * 5 + 3;
+  if (mostrarNombreOrg || !logo) {
+    if (mostrarNombreOrg) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text(orgLines, pageW / 2, y, { align: 'center' });
+      y += orgLines.length * 5 + 3;
+    }
   }
 
   doc.setFont('helvetica', 'bold');
@@ -197,7 +232,7 @@ export async function descargarPdfPreregistro({
 
   const qrPayload = payloadQrPreregistro({ orgSlug, cui, nombre });
   const qrDataUrl = await QRCode.toDataURL(qrPayload, {
-    width: 360,
+    width: 280,
     margin: 1,
     errorCorrectionLevel: 'M',
   });
@@ -217,5 +252,9 @@ export async function descargarPdfPreregistro({
   });
 
   const safeCui = String(cui || 'devoto').replace(/\D/g, '') || 'devoto';
-  doc.save(`preregistro-${safeCui}.pdf`);
+  const filename = `preregistro-${safeCui}.pdf`;
+
+  // Blob + <a download> funciona mejor en iOS/Android que doc.save().
+  const blob = doc.output('blob');
+  dispararDescargaBlob(blob, filename);
 }
